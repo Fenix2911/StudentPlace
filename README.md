@@ -389,9 +389,9 @@ ruff format .
 - [ ] Implement CRUD for Students
 - [ ] Implement CRUD for Universities
 - [ ] Implement CRUD for Events
-- [ ] JWT Authentication
+- [X] JWT Authentication
 - [ ] Email validation
-- [ ] Password hashing
+- [X] Password hashing
 - [ ] Unit tests
 - [ ] Integration tests
 - [ ] API documentation (docstrings)
