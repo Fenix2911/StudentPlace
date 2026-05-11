@@ -5,8 +5,13 @@ description = "Student management API with FastAPI and SQLModel"
 requires-python = ">=3.10"
 dependencies = [
     "alembic>=1.18.4",
+    "argon2-cffi>=25.1.0",
     "fastapi[standard]>=0.136.1",
+    "passlib>=1.7.4",
     "psycopg2>=2.9.12",
+    "pwdlib[argon2]>=0.3.0",
+    "pyjwt>=2.12.1",
+    "python-jose[cryptography]>=3.5.0",
     "ruff>=0.15.12",
     "sqlmodel>=0.0.38",
     "uvicorn>=0.46.0",

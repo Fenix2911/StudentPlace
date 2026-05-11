@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     DATABASE_URL: PostgresDsn
     SECRET_KEY: SecretStr
+    DEBUG: bool = False
+
+    ALGORITHM: str = "HS256"
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
 
