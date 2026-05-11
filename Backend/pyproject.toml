@@ -1,0 +1,13 @@
+[project]
+name = "studentappfa"
+version = "0.1.0"
+description = "Student management API with FastAPI and SQLModel"
+requires-python = ">=3.10"
+dependencies = [
+    "alembic>=1.18.4",
+    "fastapi[standard]>=0.136.1",
+    "psycopg2>=2.9.12",
+    "ruff>=0.15.12",
+    "sqlmodel>=0.0.38",
+    "uvicorn>=0.46.0",
+]
