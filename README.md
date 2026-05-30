@@ -389,9 +389,9 @@ ruff format .
 - [ ] Implement CRUD for Students
 - [ ] Implement CRUD for Universities
 - [ ] Implement CRUD for Events
-- [ ] JWT Authentication
+- [X] JWT Authentication
 - [ ] Email validation
-- [ ] Password hashing
+- [X] Password hashing
 - [ ] Unit tests
 - [ ] Integration tests
 - [ ] API documentation (docstrings)
@@ -444,11 +444,15 @@ git push origin feature/amazing-feature
 
 ## License
 
-Project is released under MIT license. See LICENSE file for details.
+This project is licensed under the **Creative Commons Attribution-NonCommercial 4.0 International License** (CC BY-NC 4.0). 
+
+You are free to use, modify, and distribute this project for **non-commercial purposes only**, provided that you give appropriate credit to the original author. 
+
+See the `LICENSE` file for full details.
 
 ## Contact
 
-- **Email:** support@studentappfa.com
+- **Email:** jakub.kuc.11@gmail.com
 - **Issues:** [GitHub Issues](https://github.com/yourusername/StudentAppFA/issues)
 
 ---
