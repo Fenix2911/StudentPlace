@@ -38,6 +38,7 @@ function ApplicationRow({ application, onChange }: {
         {APPLICATION_STATUSES[application.status]}
       </p>
       <div className="actions">
+        <Link to={`/messages/${application.id}`}>Messages</Link>
         {canWithdraw && (
           <button type="button" className="secondary" disabled={busy} onClick={() => void run()}>
             Withdraw

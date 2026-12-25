@@ -70,3 +70,20 @@ export function usePagedApi<T>(path: string, params: URLSearchParams) {
     reload,
   }
 }
+
+/** Call `action` every `seconds` while the browser tab is visible. */
+export function usePolling(action: () => void, seconds: number, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return
+    const poll = () => {
+      if (!document.hidden) action()
+    }
+    const timer = setInterval(poll, seconds * 1000)
+    // Catch up at once when the reader comes back
+    document.addEventListener('visibilitychange', poll)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', poll)
+    }
+  }, [action, seconds, enabled])
+}

@@ -624,3 +624,42 @@ blockquote {
   font-weight: 800;
   font-stretch: 112%;
 }
+
+/* Messages */
+.badge {
+  margin-left: 0.4em;
+  padding: 0.05em 0.5em;
+  border-radius: 2px;
+  background: var(--paper-yellow);
+  font-weight: 700;
+}
+
+.one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat li {
+  justify-self: start;
+  max-width: min(85%, 32rem);
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+}
+
+.chat li.mine {
+  justify-self: end;
+  background: var(--paper-yellow);
+}
+
+.chat .hint {
+  color: inherit;
+}

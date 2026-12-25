@@ -67,6 +67,9 @@ export const token = {
 /** Fired when the server no longer accepts our token, so the app can sign out. */
 export const SESSION_EXPIRED = 'studentplace:session-expired'
 
+/** Fired after messages are marked as read, so unread counts can update. */
+export const MESSAGES_READ = 'studentplace:messages-read'
+
 type ValidationIssue = { loc: (string | number)[]; msg: string }
 
 function describeError(status: number, body: unknown): string {
@@ -176,4 +179,18 @@ export interface EventItem {
   location: string | null
   capacity: number | null
   attendee_count: number
+}
+
+export interface Message {
+  id: string
+  sender: Account['role']
+  body: string
+  created_at: string
+  read_at: string | null
+}
+
+export interface Conversation {
+  application: Application
+  last_message: Message
+  unread_count: number
 }

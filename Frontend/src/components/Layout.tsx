@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth'
+import { MessagesLink } from './MessagesLink'
 
 export function Layout() {
   const { account, signOut } = useAuth()
@@ -19,6 +20,7 @@ export function Layout() {
           {account?.role === 'startup' && <NavLink to="/notices">Your notices</NavLink>}
           {account ? (
             <>
+              <MessagesLink key={account.id} />
               <NavLink to="/profile">Profile</NavLink>
               <button type="button" className="link" onClick={signOut}>
                 Sign out

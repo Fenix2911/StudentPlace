@@ -2,12 +2,14 @@ import { Outlet, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { Require } from './components/Require'
 import { ApplicationsPage } from './pages/ApplicationsPage'
+import { ChatPage } from './pages/ChatPage'
 import { EditEventPage, NewEventPage } from './pages/EventFormPage'
 import { EventPage } from './pages/EventPage'
 import { EventsPage } from './pages/EventsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ManageNoticePage } from './pages/ManageNoticePage'
+import { MessagesPage } from './pages/MessagesPage'
 import { MyNoticesPage } from './pages/MyNoticesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EditNoticePage, NewNoticePage } from './pages/NoticeFormPage'
@@ -51,6 +53,17 @@ export default function App() {
             </Require>
           }
         />
+        <Route
+          path="messages"
+          element={
+            <Require>
+              <Outlet />
+            </Require>
+          }
+        >
+          <Route index element={<MessagesPage />} />
+          <Route path=":id" element={<ChatPage />} />
+        </Route>
         <Route
           path="notices"
           element={

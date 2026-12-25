@@ -51,6 +51,7 @@ function ApplicantCard({ application, onChange }: {
                 {DECISIONS[decision]}
               </button>
             ))}
+        <Link to={`/messages/${application.id}`}>Messages</Link>
       </div>
       {error && (
         <p className="error" role="alert">
