@@ -194,3 +194,20 @@ export interface Conversation {
   last_message: Message
   unread_count: number
 }
+
+export interface TeamMember {
+  student: StudentPublic
+  status: 'requested' | 'member'
+  email: string | null
+}
+
+export interface Team {
+  id: string
+  owner_id: string
+  name: string
+  description: string
+  is_recruiting: boolean
+  wanted_skills: string[]
+  members: TeamMember[]
+  created_at: string
+}

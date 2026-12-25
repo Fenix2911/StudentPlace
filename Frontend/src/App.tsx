@@ -17,6 +17,9 @@ import { OpportunityPage } from './pages/OpportunityPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { StartupPage } from './pages/StartupPage'
+import { EditTeamPage, NewTeamPage } from './pages/TeamFormPage'
+import { TeamPage } from './pages/TeamPage'
+import { TeamsPage } from './pages/TeamsPage'
 
 export default function App() {
   return (
@@ -53,6 +56,19 @@ export default function App() {
             </Require>
           }
         />
+        <Route
+          path="teams"
+          element={
+            <Require role="student">
+              <Outlet />
+            </Require>
+          }
+        >
+          <Route index element={<TeamsPage />} />
+          <Route path="new" element={<NewTeamPage />} />
+          <Route path=":id" element={<TeamPage />} />
+          <Route path=":id/edit" element={<EditTeamPage />} />
+        </Route>
         <Route
           path="messages"
           element={

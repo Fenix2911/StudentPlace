@@ -16,6 +16,7 @@ export function Layout() {
         <nav aria-label="Main">
           <NavLink to="/">Opportunities</NavLink>
           <NavLink to="/events">Events</NavLink>
+          {account?.role === 'student' && <NavLink to="/teams">Teams</NavLink>}
           {account?.role === 'student' && <NavLink to="/applications">Applications</NavLink>}
           {account?.role === 'startup' && <NavLink to="/notices">Your notices</NavLink>}
           {account ? (

@@ -663,3 +663,19 @@ blockquote {
 .chat .hint {
   color: inherit;
 }
+
+.three-lines {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Outside a sheet, the strip sits directly on the board */
+.stack > .tabs {
+  justify-self: start;
+}
+
+.stack > .tabs li {
+  border-top: 0;
+}
