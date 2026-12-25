@@ -119,6 +119,11 @@ export function OpportunityPage() {
       </article>
       {!opportunity.accepts_applications && <p>This is no longer open for applications.</p>}
       {account?.role === 'student' && <StudentActions opportunity={opportunity} />}
+      {account?.id === opportunity.startup.id && (
+        <p>
+          <Link to={`/notices/${opportunity.id}`}>Manage this notice</Link>
+        </p>
+      )}
       {!account && opportunity.accepts_applications && (
         <p className="actions">
           <Link className="button" to="/login" state={{ from: location.pathname }}>

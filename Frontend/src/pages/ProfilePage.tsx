@@ -3,14 +3,8 @@ import { api, type Account, type StartupAccount, type StudentAccount } from '../
 import { useAuth } from '../auth'
 import { Field, TextAreaField } from '../components/Field'
 import { SkillInput } from '../components/SkillInput'
+import { readForm } from '../forms'
 import { useAction } from '../hooks'
-
-/** Form values with blanks turned into null, which clears the field. */
-function readForm(form: HTMLFormElement): Record<string, unknown> {
-  return Object.fromEntries(
-    [...new FormData(form)].map(([name, value]) => [name, String(value).trim() || null]),
-  )
-}
 
 function ProfileForm({
   path,

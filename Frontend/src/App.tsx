@@ -1,10 +1,13 @@
-import { Route, Routes } from 'react-router'
+import { Outlet, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { Require } from './components/Require'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { ManageNoticePage } from './pages/ManageNoticePage'
+import { MyNoticesPage } from './pages/MyNoticesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { EditNoticePage, NewNoticePage } from './pages/NoticeFormPage'
 import { OpportunityPage } from './pages/OpportunityPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -27,6 +30,19 @@ export default function App() {
             </Require>
           }
         />
+        <Route
+          path="notices"
+          element={
+            <Require role="startup">
+              <Outlet />
+            </Require>
+          }
+        >
+          <Route index element={<MyNoticesPage />} />
+          <Route path="new" element={<NewNoticePage />} />
+          <Route path=":id" element={<ManageNoticePage />} />
+          <Route path=":id/edit" element={<EditNoticePage />} />
+        </Route>
         <Route
           path="profile"
           element={

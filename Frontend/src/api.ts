@@ -160,3 +160,8 @@ export interface Application {
   created_at: string
   updated_at: string
 }
+
+export interface StudentMatch {
+  student: StudentPublic
+  matched_skills: string[]
+}
