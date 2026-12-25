@@ -102,6 +102,17 @@ opportunity leaves the public list when it is closed or its deadline has passed.
 
 Applying shares the student's profile and email address with that startup.
 
+### Matching
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /students/me/recommendations` | student | Open opportunities that need your skills |
+| `GET /opportunities/{id}/matches` | owner | Discoverable students with the needed skills |
+
+Results share at least one skill and are ranked by how many of the needed skills are
+covered. Opportunities the student already applied to, and students who already
+applied, are left out.
+
 ### Students and universities
 
 | Endpoint | Access | Purpose |

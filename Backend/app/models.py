@@ -401,6 +401,16 @@ class OpportunityUpdate(BaseModel):
     skills: SkillList = None
 
 
+class OpportunityMatch(BaseModel):
+    opportunity: OpportunityPublic
+    matched_skills: list[str]
+
+
+class StudentMatch(BaseModel):
+    student: StudentPublic
+    matched_skills: list[str]
+
+
 class ApplicationStatus(str, Enum):
     submitted = "submitted"
     reviewing = "reviewing"
