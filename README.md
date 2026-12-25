@@ -102,6 +102,19 @@ opportunity leaves the public list when it is closed or its deadline has passed.
 
 Applying shares the student's profile and email address with that startup.
 
+### Messages
+
+Each application has a private chat between the student and the startup.
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /conversations` | signed in | Your chats, latest first, with unread counts |
+| `GET /applications/{id}/messages` | either side | Latest messages; pass `before` for older ones |
+| `POST /applications/{id}/messages` | either side | Send a message |
+| `POST /applications/{id}/messages/read` | either side | Mark received messages as read |
+
+A chat becomes read-only when the student withdraws.
+
 ### Events
 
 | Endpoint | Access | Purpose |

@@ -13,7 +13,7 @@ from pydantic import (
     StringConstraints,
 )
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import UniqueConstraint, false
+from sqlalchemy import Index, UniqueConstraint, false
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -469,6 +469,43 @@ class ApplicationDecision(BaseModel):
     """The statuses a startup may set; withdrawing is up to the student."""
 
     status: Literal["reviewing", "accepted", "rejected"]
+
+
+class Role(str, Enum):
+    student = "student"
+    startup = "startup"
+
+
+class Message(SQLModel, table=True):
+    """A chat message between the student and the startup of one application."""
+
+    __table_args__ = (Index("ix_message_conversation", "application_id", "created_at"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    application_id: uuid.UUID = Field(foreign_key="application.id", ondelete="CASCADE")
+    sender: Role = Field(sa_type=enum_column(Role))
+    body: str = Field(max_length=5000)
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    # When the other side read it
+    read_at: datetime.datetime | None = Field(default=None)
+
+
+class MessagePublic(PublicModel):
+    id: uuid.UUID
+    sender: Role
+    body: str
+    created_at: UTCDatetime
+    read_at: UTCDatetime | None
+
+
+class MessageCreate(BaseModel):
+    body: LongText
+
+
+class Conversation(BaseModel):
+    application: ApplicationPublic
+    last_message: MessagePublic
+    unread_count: int
 
 
 class Event(SQLModel, table=True):

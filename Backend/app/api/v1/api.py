@@ -5,6 +5,7 @@ from .endpoints import (
     auth,
     events,
     matching,
+    messages,
     opportunities,
     skills,
     startups,
@@ -25,3 +26,4 @@ router.include_router(opportunities.router)
 router.include_router(applications.router)
 router.include_router(matching.router)
 router.include_router(events.router)
+router.include_router(messages.router)
