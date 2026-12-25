@@ -1,57 +1,64 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlmodel import select
+
 from app import models
-from app.db.session import get_session
-from sqlmodel import Session, select
+from app.core.dependencies import AdminOnly, PageDep, SessionDep, get_current_student
+from app.db.helpers import save
 
 router = APIRouter(prefix="/university", tags=["university"])
 
-
-@router.get("/")
-def get_universities(session: Session = Depends(get_session)):
-    universities = session.exec(select(models.University)).all()
-    return list(universities)
+CONFLICT = "A university with this name, code or domain already exists"
 
 
-@router.post("/")
-def create_university(
-    new_university: models.UniversityCreate, session: Session = Depends(get_session)
-):
-    db_university = models.University(**new_university.model_dump())
-    session.add(db_university)
-    session.commit()
-    session.refresh(db_university)
-    return db_university
-
-
-@router.put("/{university_id}")
-def update_university(
-    university_id: uuid.UUID,
-    update_data: models.UniversityUpdate,
-    session: Session = Depends(get_session),
-):
-    db_university = session.get(models.University, university_id)
-    if not db_university:
-        raise HTTPException(status_code=404, detail="University not found")
-    try:
-        db_university.name = update_data.name
-        db_university.code = update_data.code
-        db_university.domain = update_data.domain
-        session.add(db_university)
-        session.commit()
-    except Exception as e:
-        session.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
-    session.refresh(db_university)
-    return db_university
-
-
-@router.get("/{university_id}/students")
-def get_university_students(
-    university_id: uuid.UUID, session: Session = Depends(get_session)
-):
-    db_students = session.exec(
-        select(models.Student).where(models.Student.university_id == university_id)
+@router.get("/", response_model=list[models.UniversityPublic])
+def get_universities(session: SessionDep):
+    return session.exec(
+        select(models.University).order_by(models.University.name)
     ).all()
-    return db_students
+
+
+@router.post(
+    "/",
+    response_model=models.UniversityPublic,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[AdminOnly],
+)
+def create_university(new_university: models.UniversityCreate, session: SessionDep):
+    university = models.University(**new_university.model_dump())
+    save(session, university, conflict=CONFLICT)
+    return university
+
+
+@router.put(
+    "/{university_id}",
+    response_model=models.UniversityPublic,
+    dependencies=[AdminOnly],
+)
+def update_university(
+    university_id: uuid.UUID, data: models.UniversityUpdate, session: SessionDep
+):
+    university = session.get(models.University, university_id)
+    if not university:
+        raise HTTPException(status_code=404, detail="University not found")
+    university.sqlmodel_update(data.model_dump(exclude_unset=True))
+    save(session, university, conflict=CONFLICT)
+    return university
+
+
+@router.get(
+    "/{university_id}/students",
+    response_model=list[models.StudentPublic],
+    dependencies=[Depends(get_current_student)],
+)
+def get_university_students(
+    university_id: uuid.UUID, session: SessionDep, page: PageDep
+):
+    return session.exec(
+        select(models.Student)
+        .where(models.Student.university_id == university_id, models.Student.is_active)
+        .order_by(models.Student.last_name, models.Student.id)
+        .offset(page.skip)
+        .limit(page.limit)
+    ).all()

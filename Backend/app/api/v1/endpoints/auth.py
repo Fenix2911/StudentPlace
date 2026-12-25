@@ -1,78 +1,91 @@
-from typing import Literal
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session, select
+
 from app import models
-from app.core.dependencies import (
-    get_current_active_user,
-    encrypt_password,
-    verify_password,
-)
-from app.db.session import get_session
+from app.core.dependencies import CurrentStudent, SessionDep
+from app.core.security import create_access_token, hash_password, verify_password
+from app.db.helpers import save
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class MeResponse(BaseModel):
-    access_token: str
-    token_type: str | Literal["bearer"]
-
-
-@router.get("/me", response_model=models.StudentPublic)
-def read_users_me(current_user: models.Student = Depends(get_current_active_user)):
-    return models.Student.model_validate(current_user)
-
-
-@router.post("/register", response_model=models.StudentPublic)
-def register_user(
-    new_user: models.StudentCreate, session: Session = Depends(get_session)
-) -> models.Student:
-    statement = select(models.Student).where(models.Student.email == new_user.email)
-    db_user = session.exec(statement).first()
-    if db_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    try:
-        new_db_user = models.Student(
-            first_name=new_user.first_name,
-            last_name=new_user.last_name,
-            email=new_user.email,
-            hashed_password=encrypt_password(new_user.password),
-            university_id=new_user.university_id,
+def authenticate(session: Session, email: str, password: str) -> models.Token:
+    account = session.exec(
+        select(models.Student).where(models.Student.email == email.lower())
+    ).first()
+    # One answer for every failure, so it can't be used to discover accounts.
+    if (
+        account is None
+        or not verify_password(password, account.hashed_password)
+        or not account.is_active
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-        session.add(new_db_user)
-        session.commit()
-    except Exception as e:
-        session.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
-    session.refresh(new_db_user)
-    return new_db_user
+    return models.Token(
+        access_token=create_access_token(account.id, "student"), role="student"
+    )
 
 
-@router.post("/login", response_model=models.StudentPublic)
-def login_user(
-    login_credentials: models.LoginData, session: Session = Depends(get_session)
-) -> models.StudentPublic:
-    db_user = session.exec(
-        select(models.Student).where(models.Student.email == login_credentials.email)
-    ).first()
-
-    if not db_user:
-        raise HTTPException(status_code=400, detail="Invalid email")
-    if not verify_password(password=login_credentials.password, user=db_user):
-        raise HTTPException(status_code=401, detail="Invalid password")
-    db_user.is_active = True
-    return db_user
+def belongs_to_domain(email: str, domain: str) -> bool:
+    """True for the domain itself and its subdomains (e.g. student.uni.edu)."""
+    host = email.rsplit("@", 1)[1].lower()
+    domain = domain.lower()
+    return host == domain or host.endswith(f".{domain}")
 
 
-@router.get("/logout", response_model=models.StudentPublic)
-def logout_user(session: Session = Depends(get_session)):
-    db_user = session.exec(
-        select(models.Student).where(models.Student.email == session.user)
-    ).first()
-    if not db_user:
-        raise HTTPException(status_code=401, detail="Invalid email")
-    db_user.is_active = False
+@router.post(
+    "/register",
+    response_model=models.StudentPrivate,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_student(new_user: models.StudentCreate, session: SessionDep):
+    """Create a student account using an email address from their university."""
+    university = session.get(models.University, new_user.university_id)
+    if not university:
+        raise HTTPException(status_code=404, detail="University not found")
+    if not belongs_to_domain(new_user.email, university.domain):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Use your {university.name} email address (@{university.domain})",
+        )
+    student = models.Student(
+        **new_user.model_dump(exclude={"password"}),
+        hashed_password=hash_password(new_user.password),
+    )
+    save(session, student, conflict="Email already registered")
+    return student
+
+
+@router.post("/login", response_model=models.Token)
+def login(credentials: models.LoginData, session: SessionDep):
+    return authenticate(session, credentials.email, credentials.password)
+
+
+@router.post("/token", response_model=models.Token)
+def login_with_form(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep
+):
+    """OAuth2 form login, used by the Authorize button in the API docs."""
+    return authenticate(session, form.username, form.password)
+
+
+@router.get("/me", response_model=models.StudentPrivate)
+def read_me(current_user: CurrentStudent):
+    return current_user
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    data: models.PasswordChange, current_user: CurrentStudent, session: SessionDep
+):
+    if not verify_password(data.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    current_user.hashed_password = hash_password(data.new_password)
+    session.add(current_user)
     session.commit()
-    session.refresh(db_user)
-    return db_user

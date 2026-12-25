@@ -1,73 +1,102 @@
-import datetime
-import uuid
-from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
-from sqlalchemy.orm import sessionmaker
-import pytest
-from app import models
-import app
+import os
 
-SQLALCHEMY_DATABASE_URL = "sqlite://"
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# Settings are read at import time, so these must be set before importing the app.
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
+os.environ["ADMIN_API_KEY"] = "test-admin-key"
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
+
+from app import models
+from app.db.session import get_session
+from app.main import app
+
+ADMIN_HEADERS = {"X-Admin-Key": "test-admin-key"}
+PASSWORD = "correct-horse-battery"
+
+# Set TEST_DATABASE_URL to run the suite against a real PostgreSQL database.
+# Its tables are dropped after every test, so never point it at real data.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite://")
+
+
+@pytest.fixture(name="engine", scope="session")
+def engine_fixture():
+    if not TEST_DATABASE_URL.startswith("sqlite"):
+        return create_engine(TEST_DATABASE_URL)
+
+    engine = create_engine(
+        TEST_DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    return engine
 
 
 @pytest.fixture(name="session")
-def session_fixture():
-    """
-    Tworzy nową bazę danych przed każdym testem
-    i usuwa ją po jego zakończeniu.
-    """
-    Base.metadata.create_all(bind=engine)
-    db = TestingSessionLocal()
+def session_fixture(engine):
+    """Create a fresh schema for every test and drop it afterwards."""
+    SQLModel.metadata.create_all(engine)
     try:
-        yield db
+        with Session(engine) as session:
+            yield session
     finally:
-        db.close()
-        Base.metadata.drop_all(bind=engine)
+        SQLModel.metadata.drop_all(engine)
 
 
 @pytest.fixture(name="client")
 def client_fixture(session):
-    def override_get_db():
-        yield session
-
-    # Nadpisujemy zależność
-    app.dependency_overrides[get_db] = override_get_db
-
+    app.dependency_overrides[get_session] = lambda: session
     with TestClient(app) as client:
         yield client
-
-    # Czyścimy nadpisania po teście
     app.dependency_overrides.clear()
 
 
-@pytest.fixture(name="student")
-def student_fixture():
-    return models.Student(
-        id=uuid.uuid4(),
-        first_name="John",
-        last_name="Doe",
-        email="",
-        hashed_password="",
-        is_active=True,
-        created_at=datetime.datetime.now(tz=datetime.timezone.utc),
-        updated_at=datetime.datetime.now(tz=datetime.timezone.utc),
-        university_id=uuid.uuid4(),
-    )
-
-
 @pytest.fixture(name="university")
-def university_fixture():
-    return models.University(
-        id=uuid.uuid4(),
-        name="University of Example",
-        code="EXAMPLE",
-        domain="example.com",
-        created_at=datetime.datetime.now(tz=datetime.timezone.utc),
-        updated_at=datetime.datetime.now(tz=datetime.timezone.utc),
+def university_fixture(session) -> models.University:
+    university = models.University(
+        name="University of Testing", code="UOT", domain="uot.edu"
     )
+    session.add(university)
+    session.commit()
+    session.refresh(university)
+    return university
+
+
+@pytest.fixture(name="make_student")
+def make_student_fixture(client, university):
+    """Register and log in a student; returns their auth headers."""
+
+    def make(name: str = "anna", **overrides) -> dict[str, str]:
+        email = f"{name}@uot.edu"
+        response = client.post(
+            "/api/v1/auth/register",
+            json={
+                "first_name": name.capitalize(),
+                "last_name": "Kowalska",
+                "email": email,
+                "password": PASSWORD,
+                "university_id": str(university.id),
+                **overrides,
+            },
+        )
+        assert response.status_code == 201, response.text
+        return login(client, email)
+
+    return make
+
+
+def login(client: TestClient, email: str) -> dict[str, str]:
+    response = client.post(
+        "/api/v1/auth/login", json={"email": email, "password": PASSWORD}
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
