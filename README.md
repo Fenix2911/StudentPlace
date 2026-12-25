@@ -102,6 +102,21 @@ opportunity leaves the public list when it is closed or its deadline has passed.
 
 Applying shares the student's profile and email address with that startup.
 
+### Events
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /events/` | public | Upcoming events, filter by `q` and `startup_id` |
+| `GET /events/{id}` | public | One event |
+| `GET /events/mine` | startup | Events you host, including past ones |
+| `POST /events/` | startup | Create an event, with an optional `capacity` |
+| `PATCH /events/{id}`, `DELETE /events/{id}` | owner | Edit or delete it |
+| `GET /events/{id}/attendees` | owner | Who signed up |
+| `PUT /events/{id}/attendance`, `DELETE ...` | student | Sign up or cancel |
+| `GET /events/attending` | student | Events you signed up for |
+
+Times are stored and returned in UTC.
+
 ### Matching
 
 | Endpoint | Access | Purpose |

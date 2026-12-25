@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from .endpoints import (
     applications,
     auth,
+    events,
     matching,
     opportunities,
     skills,
@@ -23,3 +24,4 @@ router.include_router(skills.router)
 router.include_router(opportunities.router)
 router.include_router(applications.router)
 router.include_router(matching.router)
+router.include_router(events.router)

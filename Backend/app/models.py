@@ -97,8 +97,12 @@ class PublicModel(BaseModel):
 
 
 class StudentEventLink(SQLModel, table=True):
-    student_id: uuid.UUID = Field(foreign_key="student.id", primary_key=True)
-    event_id: uuid.UUID = Field(foreign_key="event.id", primary_key=True)
+    student_id: uuid.UUID = Field(
+        foreign_key="student.id", primary_key=True, ondelete="CASCADE"
+    )
+    event_id: uuid.UUID = Field(
+        foreign_key="event.id", primary_key=True, ondelete="CASCADE", index=True
+    )
 
 
 class StudentSkillLink(SQLModel, table=True):
@@ -468,20 +472,66 @@ class ApplicationDecision(BaseModel):
 
 
 class Event(SQLModel, table=True):
+    """A workshop, meetup or similar, hosted by a startup for students."""
+
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    startup_id: uuid.UUID = Field(
+        foreign_key="startup.id", ondelete="CASCADE", index=True
+    )
     name: str = Field(min_length=3, max_length=255)
-    description: str = Field(min_length=3, max_length=255)
-    date: datetime.datetime
-    start_time: datetime.datetime
+    description: str = Field(min_length=3, max_length=5000)
+    start_time: datetime.datetime = Field(index=True)
     end_time: datetime.datetime
     location: str | None = Field(default=None)
+    # None means unlimited
+    capacity: int | None = Field(default=None)
     created_at: datetime.datetime = Field(default_factory=utc_now)
     updated_at: datetime.datetime = Field(
         default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
     )
+    startup: Startup = Relationship(sa_relationship_kwargs={"lazy": "joined"})
     attendees: list["Student"] = Relationship(
         back_populates="events", link_model=StudentEventLink
     )
+
+
+EventName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255)
+]
+EventDescription = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=5000)
+]
+Capacity = Annotated[int, Field(ge=1, le=100_000)]
+
+
+class EventPublic(PublicModel):
+    id: uuid.UUID
+    startup: StartupSummary
+    name: str
+    description: str
+    start_time: UTCDatetime
+    end_time: UTCDatetime
+    location: str | None
+    capacity: int | None
+    attendee_count: int
+
+
+class EventCreate(BaseModel):
+    name: EventName
+    description: EventDescription
+    start_time: UTCDatetime
+    end_time: UTCDatetime
+    location: Name | None = None
+    capacity: Capacity | None = None
+
+
+class EventUpdate(BaseModel):
+    name: EventName = None
+    description: EventDescription = None
+    start_time: UTCDatetime = None
+    end_time: UTCDatetime = None
+    location: Name | None = None
+    capacity: Capacity | None = None
 
 
 class Token(BaseModel):

@@ -58,8 +58,13 @@ def session_fixture(engine):
 
 
 @pytest.fixture(name="client")
-def client_fixture(session):
-    app.dependency_overrides[get_session] = lambda: session
+def client_fixture(engine, session):
+    def new_session():
+        # One session per request, as in production, so uncommitted changes are lost.
+        with Session(engine) as request_session:
+            yield request_session
+
+    app.dependency_overrides[get_session] = new_session
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
