@@ -34,3 +34,29 @@ export function formatPlace({ location, is_remote }: Opportunity): string | null
   if (location && is_remote) return `${location} or remote`
   return location ?? (is_remote ? 'Remote' : null)
 }
+
+const DATE_TIME = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** For example "Friday 1 January 2027, 18:00–20:00", in the reader's time zone. */
+export const formatDateTimeRange = (start: string, end: string) =>
+  DATE_TIME.formatRange(new Date(start), new Date(end))
+
+export const formatDay = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric' }).format(new Date(iso))
+
+export const formatMonth = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(new Date(iso))
+
+/** Convert a UTC timestamp to the local value a datetime-local input expects. */
+export function toLocalInput(iso: string): string {
+  const date = new Date(iso)
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}

@@ -2,6 +2,9 @@ import { Outlet, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { Require } from './components/Require'
 import { ApplicationsPage } from './pages/ApplicationsPage'
+import { EditEventPage, NewEventPage } from './pages/EventFormPage'
+import { EventPage } from './pages/EventPage'
+import { EventsPage } from './pages/EventsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ManageNoticePage } from './pages/ManageNoticePage'
@@ -22,6 +25,24 @@ export default function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="opportunities/:id" element={<OpportunityPage />} />
         <Route path="startups/:id" element={<StartupPage />} />
+        <Route path="events" element={<EventsPage />} />
+        <Route path="events/:id" element={<EventPage />} />
+        <Route
+          path="events/new"
+          element={
+            <Require role="startup">
+              <NewEventPage />
+            </Require>
+          }
+        />
+        <Route
+          path="events/:id/edit"
+          element={
+            <Require role="startup">
+              <EditEventPage />
+            </Require>
+          }
+        />
         <Route
           path="applications"
           element={

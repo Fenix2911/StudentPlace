@@ -135,3 +135,16 @@ def test_event_with_attendees_can_be_deleted(
     assert client.delete(url, headers=startup).status_code == 204
     assert client.get(URL + "attending", headers=student).json() == []
     assert client.delete("/api/v1/students/me", headers=student).status_code == 204
+
+
+def test_check_attendance_of_one_event(client, make_student, make_startup, post_event):
+    student, startup = make_student(), make_startup()
+    going, not_going = post_event(startup, "Going"), post_event(startup, "Not going")
+    client.put(URL + going["id"] + "/attendance", headers=student)
+
+    def attending(event):
+        params = {"event_id": event["id"]}
+        return names(client.get(URL + "attending", headers=student, params=params))
+
+    assert attending(going) == ["Going"]
+    assert attending(not_going) == []

@@ -165,3 +165,15 @@ export interface StudentMatch {
   student: StudentPublic
   matched_skills: string[]
 }
+
+export interface EventItem {
+  id: string
+  startup: StartupSummary
+  name: string
+  description: string
+  start_time: string
+  end_time: string
+  location: string | null
+  capacity: number | null
+  attendee_count: number
+}

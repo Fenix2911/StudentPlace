@@ -130,7 +130,7 @@ A chat becomes read-only when the student withdraws.
 | `PATCH /events/{id}`, `DELETE /events/{id}` | owner | Edit or delete it |
 | `GET /events/{id}/attendees` | owner | Who signed up |
 | `PUT /events/{id}/attendance`, `DELETE ...` | student | Sign up or cancel |
-| `GET /events/attending` | student | Events you signed up for |
+| `GET /events/attending` | student | Events you signed up for, filter by `event_id` |
 
 Times are stored and returned in UTC.
 

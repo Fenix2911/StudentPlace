@@ -124,12 +124,21 @@ def list_my_events(startup: CurrentStartup, session: SessionDep, page: PageDep):
 
 
 @router.get("/attending", response_model=list[models.EventPublic])
-def list_attending(student: CurrentStudent, session: SessionDep, page: PageDep):
-    events = session.exec(
+def list_attending(
+    student: CurrentStudent,
+    session: SessionDep,
+    page: PageDep,
+    event_id: uuid.UUID | None = None,
+):
+    query = (
         select(Event)
         .join(StudentEventLink)
         .where(StudentEventLink.student_id == student.id)
-        .order_by(col(Event.start_time).desc(), Event.id)
+    )
+    if event_id is not None:
+        query = query.where(Event.id == event_id)
+    events = session.exec(
+        query.order_by(col(Event.start_time).desc(), Event.id)
         .offset(page.skip)
         .limit(page.limit)
     ).all()
