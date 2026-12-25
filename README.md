@@ -89,6 +89,19 @@ checked: `{"is_verified": true}`.
 Types are `internship`, `part_time`, `full_time`, `project` and `cofounder`. An
 opportunity leaves the public list when it is closed or its deadline has passed.
 
+### Applications
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `POST /opportunities/{id}/applications` | student | Apply, with an optional cover letter |
+| `GET /opportunities/{id}/applications` | owner | Applications received, filter by `status` |
+| `GET /applications/mine` | student | Your applications |
+| `GET /applications/{id}` | either side | One application |
+| `PATCH /applications/{id}` | owner | Mark as `reviewing`, `accepted` or `rejected` |
+| `POST /applications/{id}/withdraw` | student | Withdraw; you can apply again later |
+
+Applying shares the student's profile and email address with that startup.
+
 ### Students and universities
 
 | Endpoint | Access | Purpose |

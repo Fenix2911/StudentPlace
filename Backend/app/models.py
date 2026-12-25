@@ -13,7 +13,7 @@ from pydantic import (
     StringConstraints,
 )
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import false
+from sqlalchemy import UniqueConstraint, false
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -399,6 +399,62 @@ class OpportunityUpdate(BaseModel):
     compensation: Label | None = None
     deadline: datetime.date | None = None
     skills: SkillList = None
+
+
+class ApplicationStatus(str, Enum):
+    submitted = "submitted"
+    reviewing = "reviewing"
+    accepted = "accepted"
+    rejected = "rejected"
+    withdrawn = "withdrawn"
+
+
+class Application(SQLModel, table=True):
+    """A student's application. There is at most one per student and opportunity."""
+
+    __table_args__ = (UniqueConstraint("student_id", "opportunity_id"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    student_id: uuid.UUID = Field(foreign_key="student.id", ondelete="CASCADE")
+    opportunity_id: uuid.UUID = Field(
+        foreign_key="opportunity.id", ondelete="CASCADE", index=True
+    )
+    cover_letter: str | None = Field(default=None, max_length=5000)
+    status: ApplicationStatus = Field(
+        default=ApplicationStatus.submitted, sa_type=enum_column(ApplicationStatus)
+    )
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    updated_at: datetime.datetime = Field(
+        default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
+    )
+    student: Student = Relationship(sa_relationship_kwargs={"lazy": "joined"})
+    opportunity: Opportunity = Relationship(sa_relationship_kwargs={"lazy": "joined"})
+
+
+class Applicant(StudentPublic):
+    """Applying shares the student's email address with the startup."""
+
+    email: str
+
+
+class ApplicationPublic(PublicModel):
+    id: uuid.UUID
+    opportunity: OpportunityPublic
+    student: Applicant
+    cover_letter: str | None
+    status: ApplicationStatus
+    created_at: UTCDatetime
+    updated_at: UTCDatetime
+
+
+class ApplicationCreate(BaseModel):
+    cover_letter: LongText | None = None
+
+
+class ApplicationDecision(BaseModel):
+    """The statuses a startup may set; withdrawing is up to the student."""
+
+    status: Literal["reviewing", "accepted", "rejected"]
 
 
 class Event(SQLModel, table=True):

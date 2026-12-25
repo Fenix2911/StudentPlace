@@ -141,6 +141,22 @@ def post_opportunity_fixture(client):
     return post
 
 
+@pytest.fixture(name="apply")
+def apply_fixture(client):
+    """Apply to an opportunity as a student; returns the created application."""
+
+    def apply(headers: dict[str, str], opportunity: dict, cover_letter="Hire me"):
+        response = client.post(
+            f"/api/v1/opportunities/{opportunity['id']}/applications",
+            headers=headers,
+            json={"cover_letter": cover_letter},
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return apply
+
+
 def login(client: TestClient, email: str) -> dict[str, str]:
     response = client.post(
         "/api/v1/auth/login", json={"email": email, "password": PASSWORD}
