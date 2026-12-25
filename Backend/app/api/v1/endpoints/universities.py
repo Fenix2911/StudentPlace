@@ -1,11 +1,12 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlmodel import select
 
 from app import models
-from app.core.dependencies import AdminOnly, PageDep, SessionDep, get_current_account
+from app.core.dependencies import AdminOnly, CurrentAccount, PageDep, SessionDep
 from app.db.helpers import save
+from app.services.students import visible_students
 
 router = APIRouter(prefix="/university", tags=["university"])
 
@@ -50,14 +51,16 @@ def update_university(
 @router.get(
     "/{university_id}/students",
     response_model=list[models.StudentPublic],
-    dependencies=[Depends(get_current_account)],
 )
 def get_university_students(
-    university_id: uuid.UUID, session: SessionDep, page: PageDep
+    university_id: uuid.UUID,
+    account: CurrentAccount,
+    session: SessionDep,
+    page: PageDep,
 ):
     return session.exec(
-        select(models.Student)
-        .where(models.Student.university_id == university_id, models.Student.is_active)
+        visible_students(account)
+        .where(models.Student.university_id == university_id)
         .order_by(models.Student.last_name, models.Student.id)
         .offset(page.skip)
         .limit(page.limit)

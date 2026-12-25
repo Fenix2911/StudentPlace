@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from .endpoints import auth, startups, students, universities
+from .endpoints import auth, skills, startups, students, universities
 
 router = APIRouter()
 
@@ -10,3 +10,4 @@ router.include_router(auth.router)
 router.include_router(universities.router)
 
 router.include_router(startups.router)
+router.include_router(skills.router)

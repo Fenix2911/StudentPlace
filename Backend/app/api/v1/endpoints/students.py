@@ -1,29 +1,33 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlmodel import col
 
 from app import models
-from app.core.dependencies import (
-    CurrentStudent,
-    PageDep,
-    SessionDep,
-    get_current_account,
-)
+from app.core.dependencies import CurrentAccount, CurrentStudent, PageDep, SessionDep
+from app.db.helpers import save
+from app.services.skills import get_or_create_skills
+from app.services.students import visible_students
 
 router = APIRouter(prefix="/students", tags=["students"])
 
 
-@router.get(
-    "/",
-    response_model=list[models.StudentPublic],
-    dependencies=[Depends(get_current_account)],
-)
-def list_students(session: SessionDep, page: PageDep):
+@router.get("/", response_model=list[models.StudentPublic])
+def list_students(
+    account: CurrentAccount,
+    session: SessionDep,
+    page: PageDep,
+    skill: Annotated[str | None, Query(max_length=50)] = None,
+):
+    """Browse students. Startups only see students who made themselves discoverable."""
+    query = visible_students(account)
+    if skill:
+        query = query.where(
+            col(models.Student.skills).any(models.Skill.key == skill.strip().lower())
+        )
     return session.exec(
-        select(models.Student)
-        .where(models.Student.is_active)
-        .order_by(models.Student.last_name, models.Student.id)
+        query.order_by(models.Student.last_name, models.Student.id)
         .offset(page.skip)
         .limit(page.limit)
     ).all()
@@ -31,10 +35,11 @@ def list_students(session: SessionDep, page: PageDep):
 
 @router.patch("/me", response_model=models.StudentPrivate)
 def update_me(data: models.StudentUpdate, student: CurrentStudent, session: SessionDep):
-    student.sqlmodel_update(data.model_dump(exclude_unset=True))
-    session.add(student)
-    session.commit()
-    session.refresh(student)
+    changes = data.model_dump(exclude_unset=True)
+    if "skills" in changes:
+        student.skills = get_or_create_skills(session, changes.pop("skills"))
+    student.sqlmodel_update(changes)
+    save(session, student, conflict="Could not save your profile, please try again")
     return student
 
 
@@ -45,13 +50,11 @@ def delete_me(student: CurrentStudent, session: SessionDep):
     session.commit()
 
 
-@router.get(
-    "/{student_id}",
-    response_model=models.StudentPublic,
-    dependencies=[Depends(get_current_account)],
-)
-def get_student(student_id: uuid.UUID, session: SessionDep):
-    student = session.get(models.Student, student_id)
-    if not student or not student.is_active:
+@router.get("/{student_id}", response_model=models.StudentPublic)
+def get_student(student_id: uuid.UUID, account: CurrentAccount, session: SessionDep):
+    student = session.exec(
+        visible_students(account).where(models.Student.id == student_id)
+    ).first()
+    if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     return student

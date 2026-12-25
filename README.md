@@ -80,11 +80,15 @@ checked: `{"is_verified": true}`.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
-| `GET /students/`, `GET /students/{id}` | signed in | Student directory (no contact details) |
+| `GET /students/`, `GET /students/{id}` | signed in | Student directory, filter by `skill` |
 | `PATCH /students/me`, `DELETE /students/me` | student | Edit or delete your account |
+| `GET /skills/` | public | Suggest existing skills matching `q` |
 | `GET /university/` | public | List universities |
 | `GET /university/{id}/students` | signed in | Students of a university |
 | `POST /university/`, `PUT /university/{id}` | admin key | Manage universities |
+
+The directory never shows contact details. Startups only see students who set
+`is_discoverable` on their profile; it is off by default.
 
 ## Development
 

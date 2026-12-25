@@ -5,11 +5,13 @@ from typing import Annotated, Literal
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     HttpUrl,
     StringConstraints,
 )
+from sqlalchemy import false
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -61,6 +63,21 @@ Domain = Annotated[
 Url = Annotated[str, AfterValidator(_check_url), StringConstraints(max_length=255)]
 
 
+SkillName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+]
+SkillList = Annotated[list[SkillName], Field(max_length=30)]
+
+
+def _skill_names(value: object) -> object:
+    if isinstance(value, list):
+        return [item.name if isinstance(item, Skill) else item for item in value]
+    return value
+
+
+SkillNames = Annotated[list[str], BeforeValidator(_skill_names)]
+
+
 class PublicModel(BaseModel):
     """Base for API responses built from database rows."""
 
@@ -72,6 +89,25 @@ class StudentEventLink(SQLModel, table=True):
     event_id: uuid.UUID = Field(foreign_key="event.id", primary_key=True)
 
 
+class StudentSkillLink(SQLModel, table=True):
+    student_id: uuid.UUID = Field(
+        foreign_key="student.id", primary_key=True, ondelete="CASCADE"
+    )
+    skill_id: uuid.UUID = Field(
+        foreign_key="skill.id", primary_key=True, ondelete="CASCADE", index=True
+    )
+
+
+class Skill(SQLModel, table=True):
+    """A skill shared by everyone who lists it, so profiles can be compared."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    # Lowercase name: "React" and "react" are the same skill.
+    key: str = Field(max_length=50, unique=True, index=True)
+    # Shown to people, spelled as it was first entered.
+    name: str = Field(max_length=50)
+
+
 class Student(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     first_name: str = Field(min_length=1, max_length=255)
@@ -79,6 +115,20 @@ class Student(SQLModel, table=True):
     email: str = Field(min_length=5, max_length=255, unique=True, index=True)
     hashed_password: str = Field(min_length=8, max_length=255)
     is_active: bool = Field(default=True)
+    bio: str | None = Field(default=None, max_length=5000)
+    field_of_study: str | None = Field(default=None, max_length=255)
+    graduation_year: int | None = Field(default=None)
+    github_url: str | None = Field(default=None, max_length=255)
+    linkedin_url: str | None = Field(default=None, max_length=255)
+    portfolio_url: str | None = Field(default=None, max_length=255)
+    # Startups can only find students who switched this on.
+    is_discoverable: bool = Field(
+        default=False, sa_column_kwargs={"server_default": false()}
+    )
+    skills: list[Skill] = Relationship(
+        link_model=StudentSkillLink,
+        sa_relationship_kwargs={"lazy": "selectin", "order_by": "Skill.key"},
+    )
     created_at: datetime.datetime = Field(default_factory=utc_now)
     updated_at: datetime.datetime = Field(
         default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
@@ -98,6 +148,13 @@ class StudentPublic(PublicModel):
     first_name: str
     last_name: str
     university_id: uuid.UUID
+    bio: str | None
+    field_of_study: str | None
+    graduation_year: int | None
+    github_url: str | None
+    linkedin_url: str | None
+    portfolio_url: str | None
+    skills: SkillNames
 
 
 class StudentPrivate(StudentPublic):
@@ -105,6 +162,7 @@ class StudentPrivate(StudentPublic):
 
     role: Literal["student"] = "student"
     email: str
+    is_discoverable: bool
 
 
 class StudentCreate(BaseModel):
@@ -120,6 +178,14 @@ class StudentCreate(BaseModel):
 class StudentUpdate(BaseModel):
     first_name: Name = None
     last_name: Name = None
+    bio: LongText | None = None
+    field_of_study: Name | None = None
+    graduation_year: Annotated[int, Field(ge=1950, le=2100)] | None = None
+    github_url: Url | None = None
+    linkedin_url: Url | None = None
+    portfolio_url: Url | None = None
+    is_discoverable: bool = None
+    skills: SkillList = None
 
 
 class University(SQLModel, table=True):
