@@ -115,3 +115,48 @@ export async function api<T>(
   }
   return body as T
 }
+
+export type OpportunityType =
+  | 'internship'
+  | 'part_time'
+  | 'full_time'
+  | 'project'
+  | 'cofounder'
+
+export interface Opportunity {
+  id: string
+  startup: StartupSummary
+  title: string
+  description: string
+  type: OpportunityType
+  status: 'open' | 'closed'
+  location: string | null
+  is_remote: boolean
+  compensation: string | null
+  deadline: string | null
+  accepts_applications: boolean
+  skills: string[]
+  created_at: string
+}
+
+export interface OpportunityMatch {
+  opportunity: Opportunity
+  matched_skills: string[]
+}
+
+export type ApplicationStatus =
+  | 'submitted'
+  | 'reviewing'
+  | 'accepted'
+  | 'rejected'
+  | 'withdrawn'
+
+export interface Application {
+  id: string
+  opportunity: Opportunity
+  student: StudentPublic & { email: string }
+  cover_letter: string | null
+  status: ApplicationStatus
+  created_at: string
+  updated_at: string
+}

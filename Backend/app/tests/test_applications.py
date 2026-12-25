@@ -125,3 +125,17 @@ def test_deleting_the_student_removes_their_applications(
     apply(student, opportunity)
     assert client.delete("/api/v1/students/me", headers=student).status_code == 204
     assert client.get(received_url(opportunity), headers=startup).json() == []
+
+
+def test_find_own_application_for_one_opportunity(
+    client, startup, student, opportunity, apply, post_opportunity
+):
+    other = post_opportunity(startup, "Other role")
+    application = apply(student, opportunity)
+    url = APPLICATIONS + "mine"
+    found = client.get(
+        url, headers=student, params={"opportunity_id": opportunity["id"]}
+    )
+    assert found.json() == [application]
+    none = client.get(url, headers=student, params={"opportunity_id": other["id"]})
+    assert none.json() == []

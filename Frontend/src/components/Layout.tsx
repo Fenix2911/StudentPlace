@@ -13,6 +13,8 @@ export function Layout() {
           StudentPlace
         </Link>
         <nav aria-label="Main">
+          <NavLink to="/">Opportunities</NavLink>
+          {account?.role === 'student' && <NavLink to="/applications">Applications</NavLink>}
           {account ? (
             <>
               <NavLink to="/profile">Profile</NavLink>

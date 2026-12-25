@@ -99,11 +99,19 @@ def list_received(
 
 
 @router.get("/applications/mine", response_model=list[models.ApplicationPublic])
-def list_mine(student: CurrentStudent, session: SessionDep, page: PageDep):
+def list_mine(
+    student: CurrentStudent,
+    session: SessionDep,
+    page: PageDep,
+    opportunity_id: uuid.UUID | None = None,
+):
+    query = select(models.Application).where(
+        models.Application.student_id == student.id
+    )
+    if opportunity_id is not None:
+        query = query.where(models.Application.opportunity_id == opportunity_id)
     return session.exec(
-        select(models.Application)
-        .where(models.Application.student_id == student.id)
-        .order_by(col(models.Application.created_at).desc(), models.Application.id)
+        query.order_by(col(models.Application.created_at).desc(), models.Application.id)
         .offset(page.skip)
         .limit(page.limit)
     ).all()

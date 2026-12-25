@@ -50,3 +50,23 @@ export function useAction<Args extends unknown[]>(action: (...args: Args) => Pro
 
   return { run, busy, error }
 }
+
+const PAGE_SIZE = 24
+
+/** Load one page of a list, following the `page` number in the address bar. */
+export function usePagedApi<T>(path: string, params: URLSearchParams) {
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
+  const query = new URLSearchParams(params)
+  query.delete('page')
+  query.set('skip', String((page - 1) * PAGE_SIZE))
+  // One extra row tells us whether there is a next page
+  query.set('limit', String(PAGE_SIZE + 1))
+  const { data, error, reload } = useApi<T[]>(`${path}?${query}`)
+  return {
+    items: data?.slice(0, PAGE_SIZE),
+    page,
+    hasNext: (data?.length ?? 0) > PAGE_SIZE,
+    error,
+    reload,
+  }
+}

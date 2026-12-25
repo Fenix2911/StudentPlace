@@ -99,7 +99,7 @@ opportunity leaves the public list when it is closed or its deadline has passed.
 |---|---|---|
 | `POST /opportunities/{id}/applications` | student | Apply, with an optional cover letter |
 | `GET /opportunities/{id}/applications` | owner | Applications received, filter by `status` |
-| `GET /applications/mine` | student | Your applications |
+| `GET /applications/mine` | student | Your applications, filter by `opportunity_id` |
 | `GET /applications/{id}` | either side | One application |
 | `PATCH /applications/{id}` | owner | Mark as `reviewing`, `accepted` or `rejected` |
 | `POST /applications/{id}/withdraw` | student | Withdraw; you can apply again later |
