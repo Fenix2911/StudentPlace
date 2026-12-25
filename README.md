@@ -37,6 +37,10 @@ npm install
 npm run dev
 ```
 
+To look around with sample data, run `uv run python -m app.seed` in `Backend`. It
+prints accounts you can sign in with. Use it only on your own machine: the demo
+password is public.
+
 Students can only register once their university exists. Set `ADMIN_API_KEY` in
 `.env`, then add one:
 
