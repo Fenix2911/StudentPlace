@@ -141,6 +141,23 @@ Results share at least one skill and are ranked by how many of the needed skills
 covered. Opportunities the student already applied to, and students who already
 applied, are left out.
 
+### Teams
+
+Students can form teams to start something together. Startups don't see them.
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /teams/` | student | Teams that are recruiting, filter by `q` and `skill` |
+| `GET /teams/mine` | student | Teams you are in or asked to join |
+| `GET /teams/{id}` | student | One team |
+| `POST /teams/` | student | Start a team |
+| `PATCH /teams/{id}`, `DELETE /teams/{id}` | team owner | Edit, hand over or delete it |
+| `POST /teams/{id}/join` | student | Ask to join |
+| `PUT /teams/{id}/members/{student_id}` | team owner | Accept a request |
+| `DELETE /teams/{id}/members/{student_id}` | member or owner | Leave, decline or remove |
+
+Members can see each other's email address.
+
 ### Students and universities
 
 | Endpoint | Access | Purpose |

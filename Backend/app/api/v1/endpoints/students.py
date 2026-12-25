@@ -9,6 +9,7 @@ from app.core.dependencies import CurrentAccount, CurrentStudent, PageDep, Sessi
 from app.db.helpers import save
 from app.services.skills import get_or_create_skills
 from app.services.students import visible_students
+from app.services.teams import hand_over_teams
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -45,7 +46,11 @@ def update_me(data: models.StudentUpdate, student: CurrentStudent, session: Sess
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 def delete_me(student: CurrentStudent, session: SessionDep):
-    """Permanently delete the signed-in student's account."""
+    """Permanently delete the signed-in student's account.
+
+    Their teams pass to the longest-standing other member, if there is one.
+    """
+    hand_over_teams(session, student)
     session.delete(student)
     session.commit()
 

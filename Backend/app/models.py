@@ -508,6 +508,93 @@ class Conversation(BaseModel):
     unread_count: int
 
 
+class MemberStatus(str, Enum):
+    requested = "requested"
+    member = "member"
+
+
+class TeamSkillLink(SQLModel, table=True):
+    team_id: uuid.UUID = Field(
+        foreign_key="team.id", primary_key=True, ondelete="CASCADE"
+    )
+    skill_id: uuid.UUID = Field(
+        foreign_key="skill.id", primary_key=True, ondelete="CASCADE", index=True
+    )
+
+
+class TeamMember(SQLModel, table=True):
+    """Someone in a team, or asking to join it. The owner is a member too."""
+
+    team_id: uuid.UUID = Field(
+        foreign_key="team.id", primary_key=True, ondelete="CASCADE"
+    )
+    student_id: uuid.UUID = Field(
+        foreign_key="student.id", primary_key=True, ondelete="CASCADE", index=True
+    )
+    status: MemberStatus = Field(sa_type=enum_column(MemberStatus))
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    student: Student = Relationship(sa_relationship_kwargs={"lazy": "joined"})
+
+
+class Team(SQLModel, table=True):
+    """Students looking for co-founders or teammates."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    owner_id: uuid.UUID = Field(foreign_key="student.id", index=True)
+    name: str = Field(max_length=140)
+    description: str = Field(max_length=5000)
+    is_recruiting: bool = Field(default=True)
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    updated_at: datetime.datetime = Field(
+        default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
+    )
+    wanted_skills: list[Skill] = Relationship(
+        link_model=TeamSkillLink,
+        sa_relationship_kwargs={"lazy": "selectin", "order_by": "Skill.key"},
+    )
+    members: list[TeamMember] = Relationship(
+        sa_relationship_kwargs={
+            "lazy": "selectin",
+            "order_by": "TeamMember.created_at",
+            "passive_deletes": "all",
+        }
+    )
+
+
+class TeamMemberPublic(BaseModel):
+    student: StudentPublic
+    status: MemberStatus
+    # Only filled in for people in the same team
+    email: str | None
+
+
+class TeamPublic(BaseModel):
+    id: uuid.UUID
+    owner_id: uuid.UUID
+    name: str
+    description: str
+    is_recruiting: bool
+    wanted_skills: SkillNames
+    # Join requests are only listed for the owner and the person asking
+    members: list[TeamMemberPublic]
+    created_at: UTCDatetime
+
+
+class TeamCreate(BaseModel):
+    name: ShortText
+    description: LongText
+    wanted_skills: SkillList = []
+
+
+class TeamUpdate(BaseModel):
+    name: ShortText = None
+    description: LongText = None
+    is_recruiting: bool = None
+    wanted_skills: SkillList = None
+    # Hands the team over to another member
+    owner_id: uuid.UUID = None
+
+
 class Event(SQLModel, table=True):
     """A workshop, meetup or similar, hosted by a startup for students."""
 

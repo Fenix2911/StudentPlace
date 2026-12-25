@@ -10,6 +10,7 @@ from .endpoints import (
     skills,
     startups,
     students,
+    teams,
     universities,
 )
 
@@ -27,3 +28,4 @@ router.include_router(applications.router)
 router.include_router(matching.router)
 router.include_router(events.router)
 router.include_router(messages.router)
+router.include_router(teams.router)
