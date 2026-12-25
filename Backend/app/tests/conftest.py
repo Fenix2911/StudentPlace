@@ -94,6 +94,27 @@ def make_student_fixture(client, university):
     return make
 
 
+@pytest.fixture(name="make_startup")
+def make_startup_fixture(client):
+    """Register and log in a startup; returns its auth headers."""
+
+    def make(name: str = "rocketly", **overrides) -> dict[str, str]:
+        email = f"team@{name}.io"
+        response = client.post(
+            "/api/v1/auth/register/startup",
+            json={
+                "name": name.capitalize(),
+                "email": email,
+                "password": PASSWORD,
+                **overrides,
+            },
+        )
+        assert response.status_code == 201, response.text
+        return login(client, email)
+
+    return make
+
+
 def login(client: TestClient, email: str) -> dict[str, str]:
     response = client.post(
         "/api/v1/auth/login", json={"email": email, "password": PASSWORD}

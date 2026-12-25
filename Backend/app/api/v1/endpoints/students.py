@@ -8,7 +8,7 @@ from app.core.dependencies import (
     CurrentStudent,
     PageDep,
     SessionDep,
-    get_current_student,
+    get_current_account,
 )
 
 router = APIRouter(prefix="/students", tags=["students"])
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/students", tags=["students"])
 @router.get(
     "/",
     response_model=list[models.StudentPublic],
-    dependencies=[Depends(get_current_student)],
+    dependencies=[Depends(get_current_account)],
 )
 def list_students(session: SessionDep, page: PageDep):
     return session.exec(
@@ -48,7 +48,7 @@ def delete_me(student: CurrentStudent, session: SessionDep):
 @router.get(
     "/{student_id}",
     response_model=models.StudentPublic,
-    dependencies=[Depends(get_current_student)],
+    dependencies=[Depends(get_current_account)],
 )
 def get_student(student_id: uuid.UUID, session: SessionDep):
     student = session.get(models.Student, student_id)

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import select
 
 from app import models
-from app.core.dependencies import AdminOnly, PageDep, SessionDep, get_current_student
+from app.core.dependencies import AdminOnly, PageDep, SessionDep, get_current_account
 from app.db.helpers import save
 
 router = APIRouter(prefix="/university", tags=["university"])
@@ -50,7 +50,7 @@ def update_university(
 @router.get(
     "/{university_id}/students",
     response_model=list[models.StudentPublic],
-    dependencies=[Depends(get_current_student)],
+    dependencies=[Depends(get_current_account)],
 )
 def get_university_students(
     university_id: uuid.UUID, session: SessionDep, page: PageDep

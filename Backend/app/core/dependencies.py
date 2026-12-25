@@ -30,14 +30,23 @@ class Page:
 PageDep = Annotated[Page, Depends()]
 
 
-def get_current_student(
+Account = models.Student | models.Startup
+
+ACCOUNT_MODELS: dict[str, type[Account]] = {
+    "student": models.Student,
+    "startup": models.Startup,
+}
+
+
+def get_current_account(
     token: Annotated[str, Depends(oauth2_scheme)], session: SessionDep
-) -> models.Student:
+) -> Account:
+    """The signed-in student or startup."""
     claims = decode_access_token(token)
-    if claims and claims[1] == "student":
-        student = session.get(models.Student, claims[0])
-        if student and student.is_active:
-            return student
+    if claims and claims[1] in ACCOUNT_MODELS:
+        account = session.get(ACCOUNT_MODELS[claims[1]], claims[0])
+        if account and account.is_active:
+            return account
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -45,7 +54,27 @@ def get_current_student(
     )
 
 
+CurrentAccount = Annotated[Account, Depends(get_current_account)]
+
+
+def get_current_student(account: CurrentAccount) -> models.Student:
+    if not isinstance(account, models.Student):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only students can do this"
+        )
+    return account
+
+
+def get_current_startup(account: CurrentAccount) -> models.Startup:
+    if not isinstance(account, models.Startup):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only startups can do this"
+        )
+    return account
+
+
 CurrentStudent = Annotated[models.Student, Depends(get_current_student)]
+CurrentStartup = Annotated[models.Startup, Depends(get_current_startup)]
 
 
 def require_admin(x_admin_key: Annotated[str | None, Header()] = None) -> None:

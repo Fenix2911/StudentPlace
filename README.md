@@ -56,12 +56,25 @@ Send the token from login as `Authorization: Bearer <token>`.
 | Endpoint | Access | Purpose |
 |---|---|---|
 | `POST /auth/register` | public | Create a student account |
+| `POST /auth/register/startup` | public | Create a startup account |
 | `POST /auth/login` | public | Exchange email and password for a token |
 | `GET /auth/me` | signed in | Your own account |
 | `POST /auth/change-password` | signed in | Change your password |
 
 Students must register with an email address on their university's domain or one of
 its subdomains. The address is not yet confirmed by email.
+
+### Startups
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /startups/` | public | Search with `q`, `industry` and `verified` |
+| `GET /startups/{id}` | public | Startup profile |
+| `PATCH /startups/me`, `DELETE /startups/me` | startup | Edit or delete your account |
+| `PUT /startups/{id}/verification` | admin key | Grant or remove the verified badge |
+
+Startups can post straight away. The badge tells students which ones an admin has
+checked: `{"is_verified": true}`.
 
 ### Students and universities
 

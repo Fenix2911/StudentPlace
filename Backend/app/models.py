@@ -7,6 +7,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     EmailStr,
+    HttpUrl,
     StringConstraints,
 )
 from sqlmodel import Field, Relationship, SQLModel
@@ -23,10 +24,26 @@ def _as_utc(value: datetime.datetime) -> datetime.datetime:
     return value.astimezone(datetime.timezone.utc)
 
 
+def _check_url(value: str) -> str:
+    # Links are shown to other members, so only web addresses are allowed
+    # (never e.g. "javascript:").
+    HttpUrl(value)
+    return value
+
+
 # Timezone-aware UTC in the API. Naive values are read as UTC.
 UTCDatetime = Annotated[datetime.datetime, AfterValidator(_as_utc)]
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+Label = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+ShortText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=140)
+]
+LongText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
 ]
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
@@ -39,6 +56,9 @@ Domain = Annotated[
         pattern=r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$",
     ),
 ]
+
+
+Url = Annotated[str, AfterValidator(_check_url), StringConstraints(max_length=255)]
 
 
 class PublicModel(BaseModel):
@@ -141,6 +161,68 @@ class UniversityUpdate(BaseModel):
     domain: Domain = None
 
 
+class Startup(SQLModel, table=True):
+    """A startup, which signs in with its own account."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    name: str = Field(max_length=255, unique=True, index=True)
+    email: str = Field(max_length=255, unique=True, index=True)
+    hashed_password: str = Field(max_length=255)
+    is_active: bool = Field(default=True)
+    is_verified: bool = Field(default=False)
+    tagline: str | None = Field(default=None, max_length=140)
+    description: str | None = Field(default=None, max_length=5000)
+    industry: str | None = Field(default=None, max_length=100, index=True)
+    location: str | None = Field(default=None, max_length=255)
+    website: str | None = Field(default=None, max_length=255)
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    updated_at: datetime.datetime = Field(
+        default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
+    )
+
+
+class StartupPublic(PublicModel):
+    id: uuid.UUID
+    name: str
+    is_verified: bool
+    tagline: str | None
+    description: str | None
+    industry: str | None
+    location: str | None
+    website: str | None
+
+
+class StartupPrivate(StartupPublic):
+    """What a startup sees about itself."""
+
+    role: Literal["startup"] = "startup"
+    email: str
+
+
+class StartupProfile(BaseModel):
+    """Optional profile fields, shared by registration and updates."""
+
+    tagline: ShortText | None = None
+    description: LongText | None = None
+    industry: Label | None = None
+    location: Name | None = None
+    website: Url | None = None
+
+
+class StartupCreate(StartupProfile):
+    name: Name
+    email: Email
+    password: Password
+
+
+class StartupUpdate(StartupProfile):
+    name: Name = None
+
+
+class StartupVerification(BaseModel):
+    is_verified: bool
+
+
 class Event(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     name: str = Field(min_length=3, max_length=255)
@@ -161,7 +243,7 @@ class Event(SQLModel, table=True):
 class Token(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
-    role: Literal["student"]
+    role: Literal["student", "startup"]
 
 
 class LoginData(BaseModel):
