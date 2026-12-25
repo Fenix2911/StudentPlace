@@ -76,6 +76,19 @@ its subdomains. The address is not yet confirmed by email.
 Startups can post straight away. The badge tells students which ones an admin has
 checked: `{"is_verified": true}`.
 
+### Opportunities
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /opportunities/` | public | Search open roles with `q`, `type`, `remote`, `skill`, `startup_id` |
+| `GET /opportunities/{id}` | public | One opportunity |
+| `GET /opportunities/mine` | startup | Everything you posted, including closed |
+| `POST /opportunities/` | startup | Post an opportunity |
+| `PATCH /opportunities/{id}`, `DELETE /opportunities/{id}` | owner | Edit, close or delete it |
+
+Types are `internship`, `part_time`, `full_time`, `project` and `cofounder`. An
+opportunity leaves the public list when it is closed or its deadline has passed.
+
 ### Students and universities
 
 | Endpoint | Access | Purpose |

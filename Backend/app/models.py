@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from enum import Enum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -11,6 +12,7 @@ from pydantic import (
     HttpUrl,
     StringConstraints,
 )
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy import false
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -18,6 +20,16 @@ from sqlmodel import Field, Relationship, SQLModel
 def utc_now() -> datetime.datetime:
     """Current time as naive UTC, which is how every timestamp is stored."""
     return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def enum_column(enum: type[Enum]) -> SAEnum:
+    """Store an enum as its text value, so adding a member needs no migration."""
+    return SAEnum(
+        enum,
+        native_enum=False,
+        length=32,
+        values_callable=lambda members: [member.value for member in members],
+    )
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -247,10 +259,15 @@ class Startup(SQLModel, table=True):
     )
 
 
-class StartupPublic(PublicModel):
+class StartupSummary(PublicModel):
+    """Just enough to label something with the startup behind it."""
+
     id: uuid.UUID
     name: str
     is_verified: bool
+
+
+class StartupPublic(StartupSummary):
     tagline: str | None
     description: str | None
     industry: str | None
@@ -287,6 +304,101 @@ class StartupUpdate(StartupProfile):
 
 class StartupVerification(BaseModel):
     is_verified: bool
+
+
+class OpportunityType(str, Enum):
+    internship = "internship"
+    part_time = "part_time"
+    full_time = "full_time"
+    project = "project"
+    cofounder = "cofounder"
+
+
+class OpportunityStatus(str, Enum):
+    open = "open"
+    closed = "closed"
+
+
+class OpportunitySkillLink(SQLModel, table=True):
+    opportunity_id: uuid.UUID = Field(
+        foreign_key="opportunity.id", primary_key=True, ondelete="CASCADE"
+    )
+    skill_id: uuid.UUID = Field(
+        foreign_key="skill.id", primary_key=True, ondelete="CASCADE", index=True
+    )
+
+
+class Opportunity(SQLModel, table=True):
+    """A role or project a startup is offering to students."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    startup_id: uuid.UUID = Field(
+        foreign_key="startup.id", ondelete="CASCADE", index=True
+    )
+    title: str = Field(max_length=140)
+    description: str = Field(max_length=5000)
+    type: OpportunityType = Field(sa_type=enum_column(OpportunityType))
+    status: OpportunityStatus = Field(
+        default=OpportunityStatus.open, sa_type=enum_column(OpportunityStatus)
+    )
+    location: str | None = Field(default=None, max_length=255)
+    is_remote: bool = Field(default=False)
+    compensation: str | None = Field(default=None, max_length=100)
+    deadline: datetime.date | None = Field(default=None)
+    created_at: datetime.datetime = Field(default_factory=utc_now)
+    updated_at: datetime.datetime = Field(
+        default_factory=utc_now, sa_column_kwargs={"onupdate": utc_now}
+    )
+    startup: Startup = Relationship(sa_relationship_kwargs={"lazy": "joined"})
+    skills: list[Skill] = Relationship(
+        link_model=OpportunitySkillLink,
+        sa_relationship_kwargs={"lazy": "selectin", "order_by": "Skill.key"},
+    )
+
+    @property
+    def accepts_applications(self) -> bool:
+        return self.status == OpportunityStatus.open and (
+            self.deadline is None or self.deadline >= utc_now().date()
+        )
+
+
+class OpportunityPublic(PublicModel):
+    id: uuid.UUID
+    startup: StartupSummary
+    title: str
+    description: str
+    type: OpportunityType
+    status: OpportunityStatus
+    location: str | None
+    is_remote: bool
+    compensation: str | None
+    deadline: datetime.date | None
+    accepts_applications: bool
+    skills: SkillNames
+    created_at: UTCDatetime
+
+
+class OpportunityCreate(BaseModel):
+    title: ShortText
+    description: LongText
+    type: OpportunityType
+    location: Name | None = None
+    is_remote: bool = False
+    compensation: Label | None = None
+    deadline: datetime.date | None = None
+    skills: SkillList = []
+
+
+class OpportunityUpdate(BaseModel):
+    title: ShortText = None
+    description: LongText = None
+    type: OpportunityType = None
+    status: OpportunityStatus = None
+    location: Name | None = None
+    is_remote: bool = None
+    compensation: Label | None = None
+    deadline: datetime.date | None = None
+    skills: SkillList = None
 
 
 class Event(SQLModel, table=True):

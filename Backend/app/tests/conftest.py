@@ -6,14 +6,19 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["ADMIN_API_KEY"] = "test-admin-key"
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from app import models
+from app.core import security
 from app.db.session import get_session
 from app.main import app
+
+# Production-strength hashing would dominate the run time of the suite.
+security._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
 
 ADMIN_HEADERS = {"X-Admin-Key": "test-admin-key"}
 PASSWORD = "correct-horse-battery"
@@ -113,6 +118,27 @@ def make_startup_fixture(client):
         return login(client, email)
 
     return make
+
+
+@pytest.fixture(name="post_opportunity")
+def post_opportunity_fixture(client):
+    """Post an opportunity as a startup; returns the created opportunity."""
+
+    def post(headers: dict[str, str], title: str = "Backend intern", **overrides):
+        response = client.post(
+            "/api/v1/opportunities/",
+            headers=headers,
+            json={
+                "title": title,
+                "description": "Build things with us",
+                "type": "internship",
+                **overrides,
+            },
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return post
 
 
 def login(client: TestClient, email: str) -> dict[str, str]:
