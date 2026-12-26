@@ -1,122 +1,108 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { Outlet, Route, Routes } from 'react-router'
+import { Layout } from './components/Layout'
+import { Require } from './components/Require'
+import { ApplicationsPage } from './pages/ApplicationsPage'
+import { ChatPage } from './pages/ChatPage'
+import { EditEventPage, NewEventPage } from './pages/EventFormPage'
+import { EventPage } from './pages/EventPage'
+import { EventsPage } from './pages/EventsPage'
+import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/LoginPage'
+import { ManageNoticePage } from './pages/ManageNoticePage'
+import { MessagesPage } from './pages/MessagesPage'
+import { MyNoticesPage } from './pages/MyNoticesPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { EditNoticePage, NewNoticePage } from './pages/NoticeFormPage'
+import { OpportunityPage } from './pages/OpportunityPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { RegisterPage } from './pages/RegisterPage'
+import { StartupPage } from './pages/StartupPage'
+import { EditTeamPage, NewTeamPage } from './pages/TeamFormPage'
+import { TeamPage } from './pages/TeamPage'
+import { TeamsPage } from './pages/TeamsPage'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="opportunities/:id" element={<OpportunityPage />} />
+        <Route path="startups/:id" element={<StartupPage />} />
+        <Route path="events" element={<EventsPage />} />
+        <Route path="events/:id" element={<EventPage />} />
+        <Route
+          path="events/new"
+          element={
+            <Require role="startup">
+              <NewEventPage />
+            </Require>
+          }
+        />
+        <Route
+          path="events/:id/edit"
+          element={
+            <Require role="startup">
+              <EditEventPage />
+            </Require>
+          }
+        />
+        <Route
+          path="applications"
+          element={
+            <Require role="student">
+              <ApplicationsPage />
+            </Require>
+          }
+        />
+        <Route
+          path="teams"
+          element={
+            <Require role="student">
+              <Outlet />
+            </Require>
+          }
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <Route index element={<TeamsPage />} />
+          <Route path="new" element={<NewTeamPage />} />
+          <Route path=":id" element={<TeamPage />} />
+          <Route path=":id/edit" element={<EditTeamPage />} />
+        </Route>
+        <Route
+          path="messages"
+          element={
+            <Require>
+              <Outlet />
+            </Require>
+          }
+        >
+          <Route index element={<MessagesPage />} />
+          <Route path=":id" element={<ChatPage />} />
+        </Route>
+        <Route
+          path="notices"
+          element={
+            <Require role="startup">
+              <Outlet />
+            </Require>
+          }
+        >
+          <Route index element={<MyNoticesPage />} />
+          <Route path="new" element={<NewNoticePage />} />
+          <Route path=":id" element={<ManageNoticePage />} />
+          <Route path=":id/edit" element={<EditNoticePage />} />
+        </Route>
+        <Route
+          path="profile"
+          element={
+            <Require>
+              <ProfilePage />
+            </Require>
+          }
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
-
-export default App

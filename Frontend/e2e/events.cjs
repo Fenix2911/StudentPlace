@@ -1,0 +1,20 @@
+const { run, assert, BASE, SCREENSHOTS } = require('./lib.cjs'); const D = SCREENSHOTS
+run(async open => {
+  const p = await open({ timezoneId: 'Europe/Warsaw' }); p.on('dialog', d => d.accept()); await p.login('hello@pantry.app')
+  await p.getByRole('link', { name: 'Events' }).click(); await p.getByRole('link', { name: 'Host an event' }).click()
+  await p.getByLabel('Name').fill('Tiny event'); await p.getByLabel('Description').fill('One place only')
+  await p.getByLabel('Starts').fill('2099-07-01T18:00'); await p.getByLabel('Ends').fill('2099-07-01T17:00'); await p.getByLabel('Places').fill('1')
+  await p.getByRole('button', { name: 'Publish event' }).click(); await p.getByRole('alert').filter({ hasText: 'must end after' }).waitFor()
+  await p.getByLabel('Ends').fill('2099-07-01T20:00'); await p.getByRole('button', { name: 'Publish event' }).click()
+  await p.getByText('Nobody has signed up yet').waitFor(); await p.getByText('18:00').waitFor(); const url = p.url()
+  await p.getByRole('link', { name: 'Edit' }).click(); assert.equal(await p.getByLabel('Starts').inputValue(), '2099-07-01T18:00'); await p.goBack()
+  const l = await open({ timezoneId: 'Europe/London' }); await l.goto(url); await l.getByText('17:00').waitFor()   // other time zone
+  await l.getByRole('link', { name: 'Sign in to join' }).click(); await l.getByLabel('Email').fill('anna@demo.edu'); await l.getByLabel('Password').fill('demo-password'); await l.getByRole('main').getByRole('button').click()
+  await l.getByRole('button', { name: 'Sign up' }).click(); await l.getByText('You’re going').waitFor(); await l.getByText('1 of 1').waitFor()
+  const o = await open(); await o.login('piotr@demo.edu'); await o.goto(url); await o.getByText('Every place is taken').waitFor()
+  await p.reload(); await p.getByRole('heading', { name: 'Anna Nowak' }).waitFor(); await p.screenshot({ path: D + '/event.png', fullPage: true })
+  await l.getByRole('button', { name: 'Cancel my place' }).click(); await l.getByRole('button', { name: 'Sign up' }).waitFor(); await l.getByText('0 of 1').waitFor()
+  await o.goto(BASE + '/events'); await o.getByRole('heading', { name: 'You signed up for' }).waitFor(); await o.getByText('Tiny event').waitFor(); await o.screenshot({ path: D + '/events.png', fullPage: true })
+  await o.setViewportSize({ width: 360, height: 740 }); assert(await o.overflow() <= 0); await o.screenshot({ path: D + '/m-events.png' })
+  await p.getByRole('button', { name: 'Delete' }).click(); await p.getByRole('heading', { name: 'Events', exact: true }).waitFor()
+})

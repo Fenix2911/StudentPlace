@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     DATABASE_URL: str | PostgresDsn
     SECRET_KEY: SecretStr
+    # Unlocks admin-only endpoints. They stay closed while this is unset.
+    ADMIN_API_KEY: SecretStr | None = None
     DEBUG: bool = False
 
     ALGORITHM: str = "HS256"
