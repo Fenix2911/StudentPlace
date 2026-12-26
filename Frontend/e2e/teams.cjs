@@ -1,0 +1,18 @@
+const { run, assert, BASE, SCREENSHOTS } = require('./lib.cjs'); const D = SCREENSHOTS
+run(async open => {
+  const [a, p] = await Promise.all([open(), open()]); a.on('dialog', d => d.accept()); p.on('dialog', d => d.accept())
+  await Promise.all([a.login('anna@demo.edu'), p.login('piotr@demo.edu')])
+  await a.getByRole('link', { name: 'Teams' }).click(); await a.getByRole('link', { name: 'Greenhouse sensors' }).waitFor()
+  await a.getByRole('link', { name: 'Start a team' }).click(); await a.getByLabel('Name').fill('Campus bikes'); await a.getByLabel('Description').fill('Share bikes between dorms')
+  const sk = a.getByRole('combobox', { name: 'Skills you need' }); await sk.fill('C'); await sk.press('Enter'); await a.getByRole('button', { name: 'Start team' }).click()
+  await a.getByRole('heading', { name: 'Members' }).waitFor(); const url = a.url()
+  await p.goto(BASE + '/teams?skill=c'); await p.getByRole('link', { name: 'Campus bikes' }).click(); assert.equal(await p.getByText('anna@demo.edu').count(), 0)
+  await p.getByRole('button', { name: 'Ask to join' }).click(); await p.getByText('You asked to join').waitFor()
+  await a.goto(BASE + '/teams'); await a.getByText('1 person wants to join').first().waitFor(); await a.screenshot({ path: D + '/teams.png', fullPage: true })
+  await a.goto(url); await a.screenshot({ path: D + '/team.png' }); await a.getByRole('button', { name: 'Accept' }).click(); await a.getByRole('button', { name: 'Make owner' }).waitFor()
+  await p.reload(); await p.getByText('anna@demo.edu').waitFor(); await p.getByRole('button', { name: 'Leave team' }).waitFor()
+  await a.getByRole('link', { name: 'Edit' }).click(); await a.getByLabel('Looking for new members').uncheck(); await a.getByRole('button', { name: 'Save changes' }).click()
+  await a.getByRole('button', { name: 'Make owner' }).click(); await a.getByRole('button', { name: 'Leave team' }).click(); await a.getByText('not looking for new members').waitFor()
+  await p.reload(); await p.setViewportSize({ width: 360, height: 740 }); await p.getByRole('button', { name: 'Delete team' }).waitFor(); assert(await p.overflow() <= 0); await p.screenshot({ path: D + '/m-team.png' })
+  await p.getByRole('button', { name: 'Delete team' }).click(); await p.getByRole('heading', { name: 'Teams', exact: true }).waitFor(); assert.equal(await p.getByText('Campus bikes').count(), 0)
+})
